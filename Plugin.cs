@@ -198,7 +198,7 @@ namespace NoMoreInertia
 
                     if (_logFrames == 0 && _logCooldown <= 0f && (isMoving != _wasMoving || reversed))
                     {
-                        _logFrames = 120;
+                        _logFrames = 45;
                         _logCooldown = 1.5f;
                         string reason = reversed ? "REVERSE" : (isMoving ? "START" : "STOP");
                         Plugin.Log.LogWarning($"=== TELEMETRY ({reason}) ===");
