@@ -17,7 +17,7 @@ namespace NoMoreInertia
     public class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;
-
+        internal sealed class ConfigurationManagerAttributes { public bool? IsAdvanced; }
         public static ConfigEntry<bool> RemoveInertia;
         public static ConfigEntry<bool> SnappyLean;
         public static ConfigEntry<bool> NoAimingSlowdown;
@@ -26,6 +26,7 @@ namespace NoMoreInertia
         public static ConfigEntry<float> DirectionTurnSpeed;
         public static ConfigEntry<float> WalkIntensity;
         public static ConfigEntry<bool> DebugTelemetry;
+        public static ConfigEntry<float> SprintDirectionLerp;
 
         private readonly List<ModulePatch> _patches = new();
 
@@ -48,7 +49,7 @@ namespace NoMoreInertia
             RemoveCameraRoll = Config.Bind("2. Camera", "Remove Camera Roll Tilt", true,
                 "Disables head/camera horizon roll during sharp turns (reduces motion sickness). Takes effect on weapon init/equip.");
 
-            DirectionTurnSpeed = Config.Bind("1. Movement", "Direction Turn Speed", 80f,
+            DirectionTurnSpeed = Config.Bind("1. Movement", "Direction Turn Speed", 60f,
                 new ConfigDescription("Controls MinDirectionBlendTime (higher = snappier reversals, lower = smoother glide). 30-50 is the arcade sweet spot; 100 = instant.",
                 new AcceptableValueRange<float>(5f, 100f)));
 
@@ -56,8 +57,14 @@ namespace NoMoreInertia
                 new ConfigDescription("Scales footstep and sprint-stop camera/weapon bobbing (0 = completely flat arcade glide, 0.1 = subtle, 1.0 = vanilla).",
                 new AcceptableValueRange<float>(0f, 1f)));
             
-            DebugTelemetry = Config.Bind("3. Debug", "Enable Movement Telemetry", true,
+            DebugTelemetry = Config.Bind("3. Debug", "Enable Movement Telemetry", false,
                 "Logs frame-by-frame movement, camera delta, and state transition telemetry on start, stop, and direction reversals.");
+            
+            SprintDirectionLerp = Config.Bind("1. Movement", "Sprint Direction Lerp", 15f,
+                new ConfigDescription(
+                "Controls how smoothly sprint direction blends when changing directions or panning while sprinting (lower = smoother sprint turns, 60 = match walk).",
+                new AcceptableValueRange<float>(5f, 60f),
+                new ConfigurationManagerAttributes { IsAdvanced = true }));
 
             EnablePatch(new LocalPlayerMovementPatch());
             EnablePatch(new MoveRotationPatch());
@@ -151,6 +158,12 @@ namespace NoMoreInertia
                     phys.Inertia = 0f;
                     phys.MoveSideInertia = 0f;
                     phys.MoveDiagonalInertia = 0f;
+                }
+
+                if (EFTHardSettings.Instance != null)
+                {
+                    EFTHardSettings.Instance.DIRECTION_LERP_SPEED =
+                        (phys != null && phys.Sprinting) ? Plugin.SprintDirectionLerp.Value : 60f;
                 }
 
                 __instance.WalkInertia = 0f;
