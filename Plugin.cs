@@ -34,7 +34,7 @@ namespace NoMoreInertia
             Log = Logger;
 
             RemoveInertia = Config.Bind("1. Movement", "Remove Inertia", true,
-                "Removes side/diagonal/sprint-brake inertia, MoveTimeRange dead-stops, and MinDirectionBlendTime lag while keeping modern 4.1 movement intact.");
+                "Removes movement inertia, acceleration lag, and strafe turnaround sluggishness (turning off mid-session requires a game restart to fully restore vanilla curves).");
 
             SnappyLean = Config.Bind("1. Movement", "Snappy Lean (Legacy Tilt)", true,
                 "Uses Tarkov's pre-inertia LegacySmoothTilt for instant, crisp Q/E leaning.");
