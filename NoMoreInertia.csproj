@@ -52,4 +52,19 @@
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(SptDir)\BepInEx\plugins\NoMoreInertia" SkipUnchangedFiles="true" />
   </Target>
 
+  <Target Name="PackageModZip" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <TempPackageDir>$(ProjectDir)obj\Package</TempPackageDir>
+      <ModPackageDir>$(TempPackageDir)\BepInEx\plugins\NoMoreInertia</ModPackageDir>
+      <ReleaseZipPath>$(ProjectDir)bin\Release\NoMoreInertia-v$(Version).zip</ReleaseZipPath>
+    </PropertyGroup>
+    <RemoveDir Directories="$(TempPackageDir)" />
+    <MakeDir Directories="$(ModPackageDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModPackageDir)" />
+    <Delete Files="$(ReleaseZipPath)" Condition="Exists('$(ReleaseZipPath)')" />
+    <ZipDirectory SourceDirectory="$(TempPackageDir)" DestinationFile="$(ReleaseZipPath)" Overwrite="true" />
+    <RemoveDir Directories="$(TempPackageDir)" />
+    <Message Importance="High" Text="Packaged release zip -> $(ReleaseZipPath)" />
+  </Target>
+
 </Project>
