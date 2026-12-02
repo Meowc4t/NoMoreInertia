@@ -64,3 +64,6 @@ Desktop.ini
 # SPT mod packaging output
 *.zip
 obj/Package/
+
+*.txt
+*.patch
