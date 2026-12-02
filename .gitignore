@@ -67,3 +67,4 @@ obj/Package/
 
 *.txt
 *.patch
+.agents/

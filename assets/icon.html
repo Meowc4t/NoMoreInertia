@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>NoMoreInertia Icon</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0d0e11;
+      color: #e6e8ee;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 20px;
+    }
+    .frame {
+      width: 512px;
+      height: 512px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+      border-radius: 28px;
+      overflow: hidden;
+    }
+    button {
+      background: #1cb292;
+      color: #0e1412;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.08); }
+  </style>
+</head>
+<body>
+  <div class="frame" id="capture">
+    <svg id="iconSvg" xmlns="http://w3.org" width="512" height="512" viewBox="0 0 512 512">
+      <defs>
+        <radialGradient id="bgGrad" cx="50%" cy="42%" r="65%">
+          <stop offset="0%" stop-color="#252830" />
+          <stop offset="100%" stop-color="#14161b" />
+        </radialGradient>
+        <linearGradient id="redGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ff3b3b" />
+          <stop offset="100%" stop-color="#c91818" />
+        </linearGradient>
+        <filter id="textShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.85" />
+        </filter>
+        <filter id="redGlow" x="-25%" y="-25%" width="150%" height="150%">
+          <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#ff2a2a" flood-opacity="0.45" />
+        </filter>
+      </defs>
+
+      <!-- Dark tactical square background -->
+      <rect width="512" height="512" rx="44" fill="url(#bgGrad)" />
+      <rect x="14" y="14" width="484" height="484" rx="34" fill="none" stroke="#2f333e" stroke-width="2" />
+
+      <!-- Subtle tactical crosshair ticks -->
+      <g stroke="#343946" stroke-width="2" stroke-linecap="round">
+        <line x1="256" y1="28" x2="256" y2="52" />
+        <line x1="256" y1="460" x2="256" y2="484" />
+        <line x1="28" y1="256" x2="52" y2="256" />
+        <line x1="460" y1="256" x2="484" y2="256" />
+      </g>
+
+      <!-- Motion speed lines behind text -->
+      <g stroke="#4c5366" stroke-width="3.5" stroke-linecap="round" opacity="0.5">
+        <line x1="104" y1="230" x2="132" y2="230" />
+        <line x1="94" y1="256" x2="126" y2="256" />
+        <line x1="108" y1="282" x2="134" y2="282" />
+      </g>
+
+      <!-- Red Prohibition Circle & Diagonal Slash (layered behind text) -->
+      <g filter="url(#redGlow)">
+        <circle
+          cx="256"
+          cy="256"
+          r="176"
+          fill="none"
+          stroke="url(#redGrad)"
+          stroke-width="30" />
+        <line
+          x1="132"
+          y1="132"
+          x2="380"
+          y2="380"
+          stroke="url(#redGrad)"
+          stroke-width="30"
+          stroke-linecap="round" />
+      </g>
+
+      <!-- Bold INERTIA wordmark with subtle dark halo so it pops cleanly over the slash -->
+      <g filter="url(#textShadow)">
+        <text
+          x="256"
+          y="276"
+          text-anchor="middle"
+          font-family="'Arial Black', 'Impact', 'Segoe UI', sans-serif"
+          font-weight="900"
+          font-size="62"
+          letter-spacing="3.5"
+          stroke="#14161b"
+          stroke-width="10"
+          stroke-linejoin="round"
+          paint-order="stroke"
+          fill="#f4f6fa">INERTIA</text>
+      </g>
+    </svg>
+  </div>
+
+  <button onclick="downloadPng()">Download 512×512 PNG</button>
+
+  <script>
+    function downloadPng() {
+      const svg = document.getElementById('iconSvg');
+      const data = new XMLSerializer().serializeToString(svg);
+      const blob = new Blob([data], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, 512, 512);
+        URL.revokeObjectURL(url);
+        const a = document.createElement('a');
+        a.download = 'NoMoreInertia-icon.png';
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      };
+      img.src = url;
+    }
+  </script>
+</body>
+</html>
