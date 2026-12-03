@@ -13,7 +13,7 @@ using UnityEngine;
 
 namespace NoMoreInertia
 {
-    [BepInPlugin("com.meowcat.nomoreinertia", "No More Inertia", "1.0.0")]
+    [BepInPlugin("com.meowcat.nomoreinertia", "No More Inertia", "1.0.1")]
     public class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;
@@ -53,7 +53,7 @@ namespace NoMoreInertia
                 new ConfigDescription("Controls MinDirectionBlendTime (higher = snappier reversals, lower = smoother glide). 30-50 is the arcade sweet spot; 100 = instant.",
                 new AcceptableValueRange<float>(5f, 100f)));
 
-            WalkIntensity = Config.Bind("2. Camera", "Walk Bob Intensity", 0.1f,
+            WalkIntensity = Config.Bind("2. Camera", "Walk Bob Intensity", 0.0f,
                 new ConfigDescription("Scales footstep and sprint-stop camera/weapon bobbing (0 = completely flat arcade glide, 0.1 = subtle, 1.0 = vanilla).",
                 new AcceptableValueRange<float>(0f, 1f)));
             
@@ -77,7 +77,7 @@ namespace NoMoreInertia
             EnablePatch(new DeltaRotationPatch());
             EnablePatch(new FlattenBodyRollPatch());
 
-            Logger.LogInfo("No More Inertia 1.0.0 loaded.");
+            Logger.LogInfo("No More Inertia 1.0.1 loaded.");
         }
 
         private void EnablePatch(ModulePatch patch)
@@ -98,13 +98,13 @@ namespace NoMoreInertia
     }
 
     /// <summary>
-    /// Configures GlobalConfiguration.Inertia and EFTHardSettings once, zeroes local player's
+    /// Configures GlobalConfiguration.Inertia and EFTHardSettings per player instance, zeroes local player's
     /// side/diagonal/sprint-brake inertia every frame, and provides crisp takeoff/stop transitions (AI bots untouched).
     /// </summary>
     internal class LocalPlayerMovementPatch : ModulePatch
     {
-        private static bool _appliedSettings;
-        internal static void Reset() => _appliedSettings = false;
+        private static int _appliedPlayerId;
+        internal static void Reset() => _appliedPlayerId = 0;
 
         private static int _logFrames;
         private static float _logCooldown;
@@ -126,11 +126,11 @@ namespace NoMoreInertia
 
             if (Plugin.RemoveInertia.Value)
             {
-                if (!_appliedSettings && EFTHardSettings.Instance != null && Singleton<GlobalConfiguration>.Instantiated)
+                if (_appliedPlayerId != ____player.GetInstanceID() && EFTHardSettings.Instance != null && Singleton<GlobalConfiguration>.Instantiated)
                 {
                     var s = EFTHardSettings.Instance;
                     s.CHARACTER_SPEED_CHANGING_SPEED = 1000f;
-                    s.DIRECTION_LERP_SPEED = 60f;
+                    s.DIRECTION_LERP_SPEED = Plugin.DirectionTurnSpeed.Value;
                     s.IdleStateMotionPreservation = 0f;
                     s.InertiaInputMaxSpeed = 1000f;
                     s.sprintSpeedInertiaCurve = AnimationCurve.Constant(0f, 10f, 1f);
@@ -143,7 +143,7 @@ namespace NoMoreInertia
                     inertia.MaxTimeWithoutInput = new Vector2(0.06f, 0.06f);
                     inertia.SuddenChangesSmoothness = 1000f;
 
-                    _appliedSettings = true;
+                    _appliedPlayerId = ____player.GetInstanceID();
                 }
 
                 if (Singleton<GlobalConfiguration>.Instantiated)
@@ -163,7 +163,7 @@ namespace NoMoreInertia
                 if (EFTHardSettings.Instance != null)
                 {
                     EFTHardSettings.Instance.DIRECTION_LERP_SPEED =
-                        (phys != null && phys.Sprinting) ? Plugin.SprintDirectionLerp.Value : 60f;
+                        (phys != null && phys.Sprinting) ? Plugin.SprintDirectionLerp.Value : Plugin.DirectionTurnSpeed.Value;
                 }
 
                 __instance.WalkInertia = 0f;
@@ -172,18 +172,29 @@ namespace NoMoreInertia
 
                 if (phys != null && !phys.Sprinting)
                 {
-                    bool hasMoveInput = __instance.CurrentState is MovePlayerState moveState
-                        ? moveState.Direction.sqrMagnitude > 0.01f
-                        : __instance.MovementDirection.sqrMagnitude > 0.01f;
+                    Vector2 inputDir = __instance.CurrentState is MovePlayerState moveState
+                        ? moveState.Direction
+                        : __instance.MovementDirection;
+                    bool hasMoveInput = inputDir.sqrMagnitude > 0.01f;
 
                     if (hasMoveInput)
                     {
                         __instance.SmoothedCharacterMovementSpeed = __instance.ClampedSpeed;
+                        if (__instance.MovementDirection.sqrMagnitude > 0.01f)
+                        {
+                            float turnBlend = 1f - Mathf.Exp(-Plugin.DirectionTurnSpeed.Value * Time.deltaTime);
+                            __instance.MovementDirection = Vector2.Lerp(__instance.MovementDirection, inputDir, turnBlend);
+                        }
+                        else
+                        {
+                            __instance.MovementDirection = inputDir;
+                        }
                     }
                     else
                     {
+                        float smoothFactor = __instance.CurrentState is IdlePlayerState ? 25f : 15f;
                         __instance.SmoothedCharacterMovementSpeed = Mathf.MoveTowards(
-                            __instance.SmoothedCharacterMovementSpeed, 0f, Time.deltaTime * 15f);
+                            __instance.SmoothedCharacterMovementSpeed, 0f, Time.deltaTime * smoothFactor);
                     }
                 }
 
